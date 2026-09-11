@@ -1,0 +1,43 @@
+name: Deploy Lambda functions
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "face-counter/**"
+      - "generate-upload-url/**"
+      - ".github/workflows/deploy-lambda.yml"
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Get repository code
+        uses: actions/checkout@v5
+
+      - name: Connect GitHub to AWS
+        uses: aws-actions/configure-aws-credentials@v6.2.3
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ap-south-1
+
+      - name: Deploy FaceCounter
+        run: |
+          zip -j face-counter.zip face-counter/lambda_function.py
+          aws lambda update-function-code \
+            --function-name FaceCounter \
+            --zip-file fileb://face-counter.zip
+
+      - name: Deploy GenerateImageUploadUrl
+        run: |
+          zip -j generate-upload-url.zip generate-upload-url/lambda_function.py
+          aws lambda update-function-code \
+            --function-name GenerateImageUploadUrl \
+            --zip-file fileb://generate-upload-url.zip
